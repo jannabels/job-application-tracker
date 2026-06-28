@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Job Application Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+button, input, select, textarea { font: inherit; }
+
+/* ── Tokens ── */
+:root {
+  --bg: #0D1117;
+  --surface: #161B22;
+  --card: #1C2333;
+  --card-hover: #212840;
+  --border: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.14);
+  --text: #E6EDF3;
+  --text-muted: #8B949E;
+  --text-dim: #4D5566;
+  --accent: #6E40C9;
+  --accent-soft: rgba(110,64,201,0.15);
+  --accent-hover: #8A63D2;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --mono: 'JetBrains Mono', monospace;
+
+  --status-applied: #3B82F6;
+  --status-applied-bg: rgba(59,130,246,0.12);
+  --status-interview: #F59E0B;
+  --status-interview-bg: rgba(245,158,11,0.12);
+  --status-assessment: #EC4899;
+  --status-assessment-bg: rgba(236,72,153,0.12);
+  --status-final: #8B5CF6;
+  --status-final-bg: rgba(139,92,246,0.12);
+  --status-offer: #10B981;
+  --status-offer-bg: rgba(16,185,129,0.12);
+  --status-accepted: #059669;
+  --status-accepted-bg: rgba(5,150,105,0.12);
+  --status-rejected: #EF4444;
+  --status-rejected-bg: rgba(239,68,68,0.12);
+}
+
+[data-theme="light"] {
+  --bg: #F0F2F5;
+  --surface: #FFFFFF;
+  --card: #F7F8FA;
+  --card-hover: #EEF0F4;
+  --border: rgba(0,0,0,0.07);
+  --border-strong: rgba(0,0,0,0.12);
+  --text: #111827;
+  --text-muted: #6B7280;
+  --text-dim: #9CA3AF;
+  --accent: #5B30B5;
+  --accent-soft: rgba(91,48,181,0.07);
+  --accent-hover: #6E40C9;
+
+  --status-applied: #2563EB;
+  --status-applied-bg: rgba(37,99,235,0.09);
+  --status-interview: #D97706;
+  --status-interview-bg: rgba(217,119,6,0.10);
+  --status-assessment: #DB2777;
+  --status-assessment-bg: rgba(219,39,119,0.09);
+  --status-final: #7C3AED;
+  --status-final-bg: rgba(124,58,237,0.09);
+  --status-offer: #059669;
+  --status-offer-bg: rgba(5,150,105,0.09);
+  --status-accepted: #047857;
+  --status-accepted-bg: rgba(4,120,87,0.09);
+  --status-rejected: #DC2626;
+  --status-rejected-bg: rgba(220,38,38,0.09);
+}
+
+/* ── Layout ── */
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  grid-row: 1 / -1;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.brand h1 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.brand p {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.add-btn:hover { background: var(--accent-hover); }
+.add-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.stats-heading {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+.stat-list { display: flex; flex-direction: column; gap: 4px; }
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  transition: background 0.1s;
+  cursor: default;
+}
+.stat-row:hover { background: var(--accent-soft); }
+
+.stat-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.stat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.stat-value {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.stat-total {
+  padding: 12px 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+}
+.stat-total-num {
+  font-family: var(--mono);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.stat-total-label { font-size: 12px; color: var(--text-muted); }
+
+.theme-toggle {
+  margin-top: auto;
+  background: none;
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.15s;
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--text-muted); }
+
+/* ── Main ── */
+.main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.topbar {
+  padding: 20px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.filters-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.filter-input, .filter-select {
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+  height: 34px;
+}
+.filter-input:focus, .filter-select:focus { border-color: var(--accent); }
+.filter-input { width: 200px; }
+.filter-select { min-width: 130px; }
+.filter-input::placeholder { color: var(--text-dim); }
+
+/* Date input chromium fix */
+.filter-input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
+  cursor: pointer;
+}
+[data-theme="dark"] .filter-input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.5);
+  cursor: pointer;
+}
+
+.clear-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  transition: color 0.1s;
+}
+.clear-btn:hover { color: var(--text); }
+
+/* ── Table area ── */
+.table-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px;
+}
+
+.table-wrap {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+  border-left: 3px solid transparent;
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--card-hover); }
+
+/* Status-colored left border — the signature element */
+tbody tr[data-status="Applied"]            { border-left-color: var(--status-applied); }
+tbody tr[data-status="Interview Scheduled"] { border-left-color: var(--status-interview); }
+tbody tr[data-status="Assessment"]          { border-left-color: var(--status-assessment); }
+tbody tr[data-status="Final Interview"]     { border-left-color: var(--status-final); }
+tbody tr[data-status="Offer"]               { border-left-color: var(--status-offer); }
+tbody tr[data-status="Accepted"]            { border-left-color: var(--status-accepted); }
+tbody tr[data-status="Rejected"]            { border-left-color: var(--status-rejected); }
+
+td {
+  padding: 13px 16px;
+  font-size: 13px;
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.company-cell strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+.company-cell span {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 1px;
+  display: block;
+}
+
+.date-cell {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.notes-cell {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* ── Status pills ── */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pill-applied       { background: var(--status-applied-bg);    color: var(--status-applied); }
+.pill-interview     { background: var(--status-interview-bg);  color: var(--status-interview); }
+.pill-assessment    { background: var(--status-assessment-bg); color: var(--status-assessment); }
+.pill-final         { background: var(--status-final-bg);      color: var(--status-final); }
+.pill-offer         { background: var(--status-offer-bg);      color: var(--status-offer); }
+.pill-accepted      { background: var(--status-accepted-bg);   color: var(--status-accepted); }
+.pill-rejected      { background: var(--status-rejected-bg);   color: var(--status-rejected); }
+
+/* ── Action buttons ── */
+.actions-cell { white-space: nowrap; }
+.icon-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+  transition: all 0.1s;
+  line-height: 0;
+}
+.icon-btn:hover { color: var(--text); background: var(--border); }
+.icon-btn.delete:hover { color: var(--status-rejected); }
+.icon-btn svg { width: 15px; height: 15px; display: block; }
+
+/* ── Empty state ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 24px;
+  color: var(--text-muted);
+  gap: 12px;
+  text-align: center;
+}
+.empty-state svg { width: 40px; height: 40px; opacity: 0.3; }
+.empty-state h3 { font-size: 15px; font-weight: 500; color: var(--text); }
+.empty-state p { font-size: 13px; }
+
+/* ── Modal ── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal-backdrop.open { opacity: 1; pointer-events: all; }
+
+.modal-dialog {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: translateY(12px);
+  transition: transform 0.2s;
+}
+.modal-backdrop.open .modal-dialog { transform: translateY(0); }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.modal-header h2 { font-size: 15px; font-weight: 600; }
+
+.close-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  line-height: 0;
+  transition: color 0.1s;
+}
+.close-btn:hover { color: var(--text); }
+.close-btn svg { width: 18px; height: 18px; }
+
+.modal-form {
+  padding: 20px 24px 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field.full { grid-column: 1 / -1; }
+
+.field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.field input,
+.field select,
+.field textarea {
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus { border-color: var(--accent); }
+.field input::placeholder,
+.field textarea::placeholder { color: var(--text-dim); }
+.field textarea { resize: vertical; min-height: 80px; }
+
+.field input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
+  cursor: pointer;
+}
+[data-theme="dark"] .field input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.5);
+  cursor: pointer;
+}
+
+.modal-footer {
+  padding: 0 24px 24px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.btn-cancel {
+  background: none;
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s;
+}
+.btn-cancel:hover { color: var(--text); border-color: var(--text-muted); }
+
+.btn-save {
+  background: var(--accent);
+  border: none;
+  color: #fff;
+  padding: 8px 20px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.btn-save:hover { background: var(--accent-hover); }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+  }
+  .stat-list { flex-direction: row; flex-wrap: wrap; }
+  .theme-toggle { width: auto; margin-top: 0; }
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Job Tracker</h1>
+      <p>Stay on top of every application and follow-up.</p>
+    </div>
+
+    <button class="add-btn" id="open-modal-btn" type="button">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+      Add application
+    </button>
+
+    <div>
+      <p class="stats-heading">Overview</p>
+      <div class="stat-total">
+        <span class="stat-total-num" id="total-count">0</span>
+        <span class="stat-total-label">total applications</span>
+      </div>
+      <div class="stat-list">
+        <div class="stat-row">
+          <span class="stat-label"><span class="stat-dot" style="background:var(--status-applied)"></span>Applied</span>
+          <span class="stat-value" id="count-applied">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label"><span class="stat-dot" style="background:var(--status-interview)"></span>Interview</span>
+          <span class="stat-value" id="count-interview">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label"><span class="stat-dot" style="background:var(--status-assessment)"></span>Assessment</span>
+          <span class="stat-value" id="count-assessment">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label"><span class="stat-dot" style="background:var(--status-final)"></span>Final interview</span>
+          <span class="stat-value" id="count-final">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label"><span class="stat-dot" style="background:var(--status-offer)"></span>Offer</span>
+          <span class="stat-value" id="count-offer">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label"><span class="stat-dot" style="background:var(--status-accepted)"></span>Accepted</span>
+          <span class="stat-value" id="count-accepted">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label"><span class="stat-dot" style="background:var(--status-rejected)"></span>Rejected</span>
+          <span class="stat-value" id="count-rejected">0</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="theme-toggle" id="theme-toggle" type="button">Switch to dark mode</button>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Filters topbar -->
+    <div class="topbar">
+      <div class="filters-row">
+        <div class="filter-group">
+          <input class="filter-input" id="search-input" type="text" placeholder="Search company or title…" />
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Status</span>
+          <select class="filter-select" id="filter-status">
+            <option value="All">All statuses</option>
+            <option value="Applied">Applied</option>
+            <option value="Interview Scheduled">Interview scheduled</option>
+            <option value="Assessment">Assessment</option>
+            <option value="Final Interview">Final interview</option>
+            <option value="Offer">Offer</option>
+            <option value="Accepted">Accepted</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Type</span>
+          <select class="filter-select" id="filter-type">
+            <option value="All">All types</option>
+            <option value="Full-time">Full-time</option>
+            <option value="Part-time">Part-time</option>
+            <option value="Contract">Contract</option>
+            <option value="Internship">Internship</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">From</span>
+          <input class="filter-input" id="filter-date" type="date" style="width:150px" />
+        </div>
+        <button class="clear-btn" id="clear-filters">Clear</button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-area">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Company &amp; role</th>
+              <th>Status</th>
+              <th>Type</th>
+              <th>Location</th>
+              <th>Salary</th>
+              <th>Date applied</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+        <div class="empty-state" id="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <h3>No applications yet</h3>
+          <p>Hit "Add application" to log your first one.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <h2 id="modal-title">Add application</h2>
+      <button class="close-btn" id="close-modal-btn" type="button" aria-label="Close">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="17" y2="17"/><line x1="17" y1="1" x2="1" y2="17"/></svg>
+      </button>
+    </div>
+    <form id="application-form" class="modal-form" novalidate>
+      <div class="field">
+        <label for="company">Company name</label>
+        <input id="company" name="company" type="text" placeholder="e.g. Acme Corp" required />
+      </div>
+      <div class="field">
+        <label for="position">Job title</label>
+        <input id="position" name="position" type="text" placeholder="e.g. Product Manager" required />
+      </div>
+      <div class="field">
+        <label for="location">Location</label>
+        <input id="location" name="location" type="text" placeholder="e.g. Manila, PH" />
+      </div>
+      <div class="field">
+        <label for="salary">Salary</label>
+        <input id="salary" name="salary" type="text" placeholder="e.g. ₱80,000/mo" />
+      </div>
+      <div class="field">
+        <label for="date-applied">Date applied</label>
+        <input id="date-applied" name="dateApplied" type="date" required />
+      </div>
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="Applied">Applied</option>
+          <option value="Interview Scheduled">Interview scheduled</option>
+          <option value="Assessment">Assessment</option>
+          <option value="Final Interview">Final interview</option>
+          <option value="Offer">Offer</option>
+          <option value="Accepted">Accepted</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="job-type">Job type</label>
+        <select id="job-type" name="jobType">
+          <option value="Full-time">Full-time</option>
+          <option value="Part-time">Part-time</option>
+          <option value="Contract">Contract</option>
+          <option value="Internship">Internship</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="source">Source</label>
+        <select id="source" name="source">
+          <option value="LinkedIn">LinkedIn</option>
+          <option value="Indeed">Indeed</option>
+          <option value="JobStreet">JobStreet</option>
+          <option value="Referral">Referral</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes" placeholder="Recruiter contact, follow-up reminder, interview details…"></textarea>
+      </div>
+    </form>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="cancel-btn" type="button">Cancel</button>
+      <button class="btn-save" id="save-btn" type="button">Save application</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data ──
+let apps = JSON.parse(localStorage.getItem('jat-apps') || '[]');
+let editId = null;
+
+function save() {
+  localStorage.setItem('jat-apps', JSON.stringify(apps));
+}
+
+// ── Status helpers ──
+const statusPillClass = {
+  'Applied': 'pill-applied',
+  'Interview Scheduled': 'pill-interview',
+  'Assessment': 'pill-assessment',
+  'Final Interview': 'pill-final',
+  'Offer': 'pill-offer',
+  'Accepted': 'pill-accepted',
+  'Rejected': 'pill-rejected',
+};
+
+function statusLabel(s) {
+  if (s === 'Interview Scheduled') return 'Interview';
+  if (s === 'Final Interview') return 'Final';
+  return s;
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const [y, m, day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${months[+m-1]} ${+day}, ${y}`;
+}
+
+// ── Render ──
+function render() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const fStatus = document.getElementById('filter-status').value;
+  const fType = document.getElementById('filter-type').value;
+  const fDate = document.getElementById('filter-date').value;
+
+  let filtered = apps.filter(a => {
+    if (search && !a.company.toLowerCase().includes(search) && !a.position.toLowerCase().includes(search)) return false;
+    if (fStatus !== 'All' && a.status !== fStatus) return false;
+    if (fType !== 'All' && a.jobType !== fType) return false;
+    if (fDate && a.dateApplied < fDate) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('table-body');
+  const empty = document.getElementById('empty-state');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'flex';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = filtered.map(a => `
+      <tr data-status="${a.status}" data-id="${a.id}">
+        <td class="company-cell"><strong>${esc(a.company)}</strong><span>${esc(a.position)}</span></td>
+        <td><span class="pill ${statusPillClass[a.status] || 'pill-applied'}">${statusLabel(a.status)}</span></td>
+        <td style="color:var(--text-muted);font-size:12px">${esc(a.jobType)}</td>
+        <td style="color:var(--text-muted);font-size:12px">${esc(a.location || '—')}</td>
+        <td style="font-family:var(--mono);font-size:12px;color:var(--text-muted)">${esc(a.salary || '—')}</td>
+        <td class="date-cell">${formatDate(a.dateApplied)}</td>
+        <td class="notes-cell" title="${esc(a.notes || '')}">${esc(a.notes || '—')}</td>
+        <td class="actions-cell">
+          <button class="icon-btn edit-btn" data-id="${a.id}" title="Edit" aria-label="Edit">
+            <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.5 1.5l3 3-9 9H1.5v-3l9-9z"/></svg>
+          </button>
+          <button class="icon-btn delete delete-btn" data-id="${a.id}" title="Delete" aria-label="Delete">
+            <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3,5 12,5"/><path d="M5 5V3h5v2M4 5l.5 7h6L11 5"/></svg>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // Update sidebar counts
+  const counts = { Applied:0, 'Interview Scheduled':0, Assessment:0, 'Final Interview':0, Offer:0, Accepted:0, Rejected:0 };
+  apps.forEach(a => { if (counts[a.status] !== undefined) counts[a.status]++; });
+  document.getElementById('total-count').textContent = apps.length;
+  document.getElementById('count-applied').textContent = counts['Applied'];
+  document.getElementById('count-interview').textContent = counts['Interview Scheduled'];
+  document.getElementById('count-assessment').textContent = counts['Assessment'];
+  document.getElementById('count-final').textContent = counts['Final Interview'];
+  document.getElementById('count-offer').textContent = counts['Offer'];
+  document.getElementById('count-accepted').textContent = counts['Accepted'];
+  document.getElementById('count-rejected').textContent = counts['Rejected'];
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Modal ──
+const backdrop = document.getElementById('modal-backdrop');
+const form = document.getElementById('application-form');
+
+function openModal(app) {
+  backdrop.classList.add('open');
+  backdrop.setAttribute('aria-hidden', 'false');
+  document.getElementById('modal-title').textContent = app ? 'Edit application' : 'Add application';
+  editId = app ? app.id : null;
+
+  ['company','position','location','salary','notes'].forEach(f => {
+    document.getElementById(f === 'notes' ? 'notes' : f).value = app ? (app[f] || '') : '';
+  });
+  document.getElementById('date-applied').value = app ? (app.dateApplied || '') : new Date().toISOString().split('T')[0];
+  document.getElementById('status').value = app ? app.status : 'Applied';
+  document.getElementById('job-type').value = app ? app.jobType : 'Full-time';
+  document.getElementById('source').value = app ? app.source : 'LinkedIn';
+}
+
+function closeModal() {
+  backdrop.classList.remove('open');
+  backdrop.setAttribute('aria-hidden', 'true');
+  form.reset();
+  editId = null;
+}
+
+document.getElementById('open-modal-btn').addEventListener('click', () => openModal(null));
+document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+document.getElementById('cancel-btn').addEventListener('click', closeModal);
+backdrop.addEventListener('click', e => { if (e.target === backdrop) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+document.getElementById('save-btn').addEventListener('click', () => {
+  const company = document.getElementById('company').value.trim();
+  const position = document.getElementById('position').value.trim();
+  if (!company || !position) {
+    document.getElementById('company').focus();
+    return;
+  }
+
+  const data = {
+    id: editId || Date.now().toString(),
+    company,
+    position,
+    location: document.getElementById('location').value.trim(),
+    salary: document.getElementById('salary').value.trim(),
+    dateApplied: document.getElementById('date-applied').value,
+    status: document.getElementById('status').value,
+    jobType: document.getElementById('job-type').value,
+    source: document.getElementById('source').value,
+    notes: document.getElementById('notes').value.trim(),
+  };
+
+  if (editId) {
+    const i = apps.findIndex(a => a.id === editId);
+    if (i !== -1) apps[i] = data;
+  } else {
+    apps.unshift(data);
+  }
+
+  save();
+  render();
+  closeModal();
+});
+
+// ── Table actions ──
+document.getElementById('table-body').addEventListener('click', e => {
+  const editBtn = e.target.closest('.edit-btn');
+  const deleteBtn = e.target.closest('.delete-btn');
+  if (editBtn) {
+    const app = apps.find(a => a.id === editBtn.dataset.id);
+    if (app) openModal(app);
+  }
+  if (deleteBtn) {
+    apps = apps.filter(a => a.id !== deleteBtn.dataset.id);
+    save();
+    render();
+  }
+});
+
+// ── Filters ──
+['search-input','filter-status','filter-type','filter-date'].forEach(id => {
+  document.getElementById(id).addEventListener('input', render);
+});
+document.getElementById('clear-filters').addEventListener('click', () => {
+  document.getElementById('search-input').value = '';
+  document.getElementById('filter-status').value = 'All';
+  document.getElementById('filter-type').value = 'All';
+  document.getElementById('filter-date').value = '';
+  render();
+});
+
+// ── Theme ──
+const themeBtn = document.getElementById('theme-toggle');
+themeBtn.addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  themeBtn.textContent = isDark ? 'Switch to dark mode' : 'Switch to light mode';
+});
+
+render();
+</script>
+</body>
+</html>
